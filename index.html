@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的专属工作台</title>
+<meta name="theme-color" content="#5b7cfa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#f6f7f9;
+    --side:#ffffff;
+    --card:#ffffff;
+    --border:#eceef1;
+    --text:#1f2430;
+    --muted:#9aa3b2;
+    --accent:#5b7cfa;
+    --accent-soft:#eef1fe;
+    --done:#b7bdca;
+    --shadow:0 1px 3px rgba(20,30,60,.04),0 6px 18px rgba(20,30,60,.04);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg);color:var(--text);
+    -webkit-font-smoothing:antialiased;display:flex;min-height:100vh;
+  }
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:232px;flex:0 0 232px;background:var(--side);
+    border-right:1px solid var(--border);
+    padding:26px 16px;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+  .brand .name{font-weight:700;font-size:15px;letter-spacing:.3px}
+  .brand .sub{font-size:11px;color:var(--muted);margin-top:1px}
+  .nav{display:flex;flex-direction:column;gap:3px;flex:1}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;
+    cursor:pointer;color:#525a6b;font-size:14px;font-weight:500;transition:.15s;user-select:none;
+  }
+  .nav-item .ico{font-size:17px;width:22px;text-align:center}
+  .nav-item:hover{background:#f1f3f7}
+  .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .side-foot{font-size:11px;color:var(--muted);padding:10px 8px 0;border-top:1px solid var(--border)}
+  .side-foot b{color:#525a6b}
+
+  /* ---------- Main ---------- */
+  .main{flex:1;padding:30px 38px;max-width:1080px}
+  .page{display:none;animation:fade .25s ease}
+  .page.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px}
+  .page-head h1{font-size:22px;font-weight:700}
+  .page-head .date{font-size:13px;color:var(--muted);margin-top:4px}
+  .page-head .hint{font-size:12px;color:var(--muted)}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow);margin-bottom:18px}
+  .card-title{font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+  .card-title .tag{font-size:12px;color:var(--muted);font-weight:500}
+
+  /* progress ring (small) */
+  .ring{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .ring .num{font-weight:700;color:var(--accent);font-size:15px}
+
+  /* ---------- Daily Plan list ---------- */
+  .task{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);
+    border-radius:11px;margin-bottom:10px;background:#fff;transition:.15s}
+  .task:hover{border-color:#dfe3ea}
+  .task input[type=checkbox]{appearance:none;width:20px;height:20px;flex:0 0 20px;border:2px solid #cdd3df;
+    border-radius:6px;cursor:pointer;position:relative;transition:.15s}
+  .task input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+  .task input[type=checkbox]:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .task .tname{font-size:14px;flex:1}
+  .task.done .tname{color:var(--done);text-decoration:line-through}
+  .task .del{opacity:0;border:none;background:none;color:var(--muted);cursor:pointer;font-size:16px;
+    width:28px;height:28px;border-radius:8px;transition:.15s}
+  .task:hover .del{opacity:1}
+  .task .del:hover{background:#fdecec;color:#e5484d}
+  .task .fixed{font-size:10px;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:20px;margin-left:4px}
+  .add-row{display:flex;gap:10px;margin-top:6px}
+  .add-row input{flex:1;border:1px solid var(--border);border-radius:10px;padding:11px 13px;font-size:14px;outline:none}
+  .add-row input:focus{border-color:var(--accent)}
+  .btn{border:none;background:var(--accent);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;
+    cursor:pointer;font-weight:600;transition:.15s;white-space:nowrap}
+  .btn:hover{filter:brightness(1.05)}
+  .btn.ghost{background:#f1f3f7;color:#525a6b}
+  .btn.ghost:hover{background:#e8ebf1}
+  .btn.sm{padding:7px 13px;font-size:13px}
+
+  /* ---------- generic item list (inspiration / media / reading / review) ---------- */
+  .row{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px solid var(--border);
+    border-radius:11px;margin-bottom:10px;background:#fff}
+  .row .body{flex:1;min-width:0}
+  .row .meta{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .row .txt{font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+  .row .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;width:26px;height:26px;border-radius:7px}
+  .row .del:hover{background:#fdecec;color:#e5484d}
+  textarea,input.txt{width:100%;border:1px solid var(--border);border-radius:11px;padding:13px;font-size:14px;
+    font-family:inherit;outline:none;resize:vertical;line-height:1.6}
+  textarea:focus,input.txt:focus{border-color:var(--accent)}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:768px){
+    body{flex-direction:column}
+    .main{padding:18px 16px 94px;max-width:100%}
+    .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;flex-direction:row;border-right:none;border-top:1px solid var(--border);padding:6px 4px;z-index:150;align-items:center}
+    .brand,.side-foot{display:none}
+    .nav{flex-direction:row;gap:0;flex:1;overflow-x:auto}
+    .nav-item{flex:1 1 0;min-width:46px;flex-direction:column;gap:2px;padding:7px 2px;justify-content:center;font-size:11px}
+    .nav-item .ico{font-size:20px;width:auto}
+    .nav-item span.lbl{display:block;font-size:10px;white-space:nowrap}
+    .page-head h1{font-size:19px}
+    .grid2{grid-template-columns:1fr}
+    .stats .chip{min-width:84px;padding:10px 12px}
+    .card{padding:16px}
+    .toast{bottom:98px;z-index:160}
+  }
+
+  /* stat chips */
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .chip{background:var(--accent-soft);color:var(--accent);border-radius:11px;padding:12px 16px;min-width:96px}
+  .chip .v{font-size:20px;font-weight:700}
+  .stat-input{width:56px;text-align:center;border:1px solid var(--border);border-radius:8px;font-size:18px;font-weight:700;padding:2px 4px;background:#fff;color:var(--text);}
+  .stat-input:focus{outline:none;border-color:var(--accent)}
+  .chip .k{font-size:12px;opacity:.85;margin-top:2px}
+
+  /* tabs */
+  .tabs{display:flex;gap:6px;margin-bottom:16px}
+  .tab{padding:8px 16px;border-radius:20px;font-size:13px;cursor:pointer;color:#525a6b;background:#eef0f4;font-weight:600}
+  .tab.active{background:var(--accent);color:#fff}
+
+  /* media platform cards */
+  .plat{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .plat .cnt{font-size:12px;color:var(--muted);font-weight:500}
+
+  .day-nav{display:flex;align-items:center;gap:8px;font-size:13px}
+  .day-nav button{border:1px solid var(--border);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;color:#525a6b}
+  .day-nav button:hover{border-color:var(--accent);color:var(--accent)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2430;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1}
+
+  /* ---------- 20:00 智能提醒弹窗 ---------- */
+  .modal-mask{position:fixed;inset:0;background:rgba(20,24,40,.45);display:none;align-items:center;justify-content:center;z-index:200}
+  .modal-mask.show{display:flex;animation:fade .2s}
+  .modal{background:#fff;border-radius:18px;padding:28px;max-width:430px;width:90%;box-shadow:0 20px 60px rgba(20,30,60,.25);text-align:center}
+  .modal .modal-emoji{font-size:38px}
+  .modal h2{font-size:19px;margin:8px 0 4px}
+  .modal .modal-sub{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.5}
+  .modal #remind-list{text-align:left;margin-bottom:20px;max-height:46vh;overflow:auto}
+  .modal .remind-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;font-size:13px;line-height:1.5}
+  .modal .remind-item .ri-ico{font-size:17px;flex:0 0 auto;margin-top:1px}
+  .modal .remind-item b{color:var(--text)}
+  .modal-actions{display:flex;gap:10px;justify-content:center}
+</style>
+</head>
+<body>
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">🪄</div>
+      <div>
+        <div class="name">我的工作台</div>
+        <div class="sub">本地 · 极简 · 专注</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nav-item active" data-page="plan"><span class="ico">📅</span><span class="lbl">每日计划</span></div>
+      <div class="nav-item" data-page="exercise"><span class="ico">💪</span><span class="lbl">锻炼身体</span></div>
+      <div class="nav-item" data-page="idea"><span class="ico">💡</span><span class="lbl">灵感采集</span></div>
+      <div class="nav-item" data-page="media"><span class="ico">📱</span><span class="lbl">自媒体</span></div>
+      <div class="nav-item" data-page="read"><span class="ico">📚</span><span class="lbl">每日阅读</span></div>
+      <div class="nav-item" data-page="review"><span class="ico">🔍</span><span class="lbl">复盘总结</span></div>
+      <div class="nav-item" data-page="skill"><span class="ico">🎓</span><span class="lbl">技能学习</span></div>
+      <div class="nav-item" data-page="biz"><span class="ico">🧠</span><span class="lbl">商业理解</span></div>
+      <div class="nav-item" data-page="data"><span class="ico">💾</span><span class="lbl">数据</span></div>
+    </nav>
+    <div class="side-foot">数据全部保存在本机浏览器<br><b>离线可用 · 关页不丢</b><br><span style="font-size:10px;margin-top:4px;display:block">iPhone：分享 → 添加到主屏幕</span></div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- 1. 每日计划 -->
+    <section class="page active" id="page-plan">
+      <div class="page-head">
+        <div>
+          <h1>每日计划</h1>
+          <div class="date" id="plan-date"></div>
+        </div>
+        <div class="ring">
+          今日完成 <span class="num" id="plan-prog">0/0</span>
+          <button class="btn ghost sm" id="plan-reset">重置今日打卡</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">今日待办 <span class="tag">固定习惯每天自动生成</span></div>
+        <div id="plan-list"></div>
+        <div class="add-row">
+          <input id="plan-input" placeholder="添加一个自定义任务…" maxlength="40">
+          <button class="btn" id="plan-add">添加</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 锻炼身体 -->
+    <section class="page" id="page-exercise">
+      <div class="page-head"><div><h1>锻炼身体</h1><div class="date" id="ex-date"></div></div></div>
+      <div class="stats" id="ex-stats"></div>
+      <div class="card">
+        <div class="card-title">今日训练 <span class="tag" id="ex-prog">0/0 完成</span></div>
+        <div class="tabs" id="ex-tabs">
+          <div class="tab active" data-k="face">面部</div>
+          <div class="tab" data-k="body">身体</div>
+        </div>
+        <div id="ex-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. 灵感采集 -->
+    <section class="page" id="page-idea">
+      <div class="page-head"><div><h1>灵感采集</h1><div class="date">随手记录，永不丢失</div></div></div>
+      <div class="card">
+        <div class="card-title">捕捉灵感 <span class="tag" id="idea-cnt">0 条</span></div>
+        <textarea id="idea-input" rows="3" placeholder="突然想到的点子、文案、选题、句子…"></textarea>
+        <div style="margin-top:12px;text-align:right"><button class="btn" id="idea-add">保存灵感</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">灵感库 <span class="tag">最新在上</span></div>
+        <div id="idea-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. 自媒体 -->
+    <section class="page" id="page-media">
+      <div class="page-head"><div><h1>自媒体</h1><div class="date">小红书 · 抖音 · 公众号</div></div></div>
+      <div class="grid2" id="media-wrap"></div>
+    </section>
+
+    <!-- 5. 每日阅读 -->
+    <section class="page" id="page-read">
+      <div class="page-head"><div><h1>每日阅读</h1><div class="date" id="read-date"></div></div></div>
+      <div class="stats" id="read-stats"></div>
+      <div class="card">
+        <div class="card-title">记录阅读 <span class="tag">书名 / 页数 / 笔记</span></div>
+        <div style="display:grid;grid-template-columns:1.4fr .7fr;gap:10px;margin-bottom:10px">
+          <input class="txt" id="read-title" placeholder="书名 / 文章标题">
+          <input class="txt" id="read-pages" placeholder="页数" inputmode="numeric">
+        </div>
+        <textarea id="read-note" rows="2" placeholder="一句话笔记（可选）"></textarea>
+        <div style="margin-top:12px;text-align:right"><button class="btn" id="read-add">保存阅读</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">阅读记录 <span class="tag" id="read-cnt">0 条</span></div>
+        <div id="read-list"></div>
+      </div>
+    </section>
+
+    <!-- 6. 复盘总结 -->
+    <section class="page" id="page-review">
+      <div class="page-head">
+        <div><h1>复盘总结</h1><div class="date" id="review-date"></div></div>
+        <div class="day-nav">
+          <button id="rv-prev">‹</button>
+          <span id="rv-label"></span>
+          <button id="rv-next">›</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">今日复盘 <span class="tag">自动保存到本机</span></div>
+        <textarea id="review-input" rows="9" placeholder="今天做了什么？哪里做得好？哪里可以更好？明天最重要的一件事是什么？"></textarea>
+        <div style="margin-top:12px;text-align:right"><button class="btn" id="review-save">保存复盘</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">历史复盘 <span class="tag" id="rv-hist-cnt">0 天</span></div>
+        <div id="review-hist"></div>
+      </div>
+    </section>
+
+    <!-- 7. 技能学习 -->
+    <section class="page" id="page-skill">
+      <div class="page-head"><div><h1>技能学习</h1><div class="date">理财 / 英语</div></div></div>
+      <div class="stats" id="skill-stats"></div>
+      <div class="card">
+        <div class="tabs" id="skill-tabs">
+          <div class="tab active" data-k="finance">理财</div>
+          <div class="tab" data-k="english">英语</div>
+        </div>
+        <div class="card-title" style="margin-top:4px">学习清单 <span class="tag" id="skill-prog">0/0 已掌握</span></div>
+        <div id="skill-list"></div>
+      </div>
+    </section>
+
+    <!-- 8. 商业理解 -->
+    <section class="page" id="page-biz">
+      <div class="page-head"><div><h1>商业理解</h1><div class="date">思维 / 认知</div></div></div>
+      <div class="stats" id="biz-stats"></div>
+      <div class="card">
+        <div class="tabs" id="biz-tabs">
+          <div class="tab active" data-k="case">案例拆解</div>
+          <div class="tab" data-k="cog">认知提升</div>
+        </div>
+        <div id="biz-case-wrap">
+          <div class="card-title" style="margin-top:4px">案例拆解 <span class="tag" id="biz-case-cnt">0 个</span></div>
+          <input class="txt" id="biz-case-title" placeholder="案例名称（如：某品牌增长拆解）" style="margin-bottom:10px" maxlength="40">
+          <textarea id="biz-case-note" rows="3" placeholder="拆解要点：背景 / 商业模式 / 关键动作 / 可复用启发…"></textarea>
+          <div style="margin-top:12px;text-align:right"><button class="btn" id="biz-case-add">保存拆解</button></div>
+          <div id="biz-case-list" style="margin-top:14px"></div>
+        </div>
+        <div id="biz-cog-wrap" style="display:none">
+          <div class="card-title" style="margin-top:4px">认知清单 <span class="tag" id="biz-cog-prog">0/0 已理解</span></div>
+          <div id="biz-cog-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. 数据备份 -->
+    <section class="page" id="page-data">
+      <div class="page-head"><div><h1>数据备份</h1><div class="date">导出 / 导入 · 换设备不丢</div></div></div>
+      <div class="card">
+        <div class="card-title">导出备份</div>
+        <p style="color:var(--muted);font-size:13px;margin:0 0 12px">把所有记录打包成一个 JSON 文件，保存到手机或电脑。换设备、重装 App 时导入即可恢复全部数据。</p>
+        <button class="btn" id="btn-export" style="width:100%;margin-bottom:10px">⬇ 导出备份文件</button>
+        <button class="btn ghost" id="btn-import" style="width:100%">⬆ 导入备份文件</button>
+        <input type="file" id="file-import" accept="application/json,.json" style="display:none">
+        <p style="color:var(--muted);font-size:12px;margin:14px 0 0">⚠️ 导入会用备份文件<b>覆盖当前全部数据</b>，建议先导出一份再操作。</p>
+      </div>
+    </section>
+
+  </main>
+  <div class="toast" id="toast"></div>
+
+  <!-- 安装到主屏幕 悬浮按钮 -->
+  <button id="install-fab" style="display:none;position:fixed;top:14px;right:14px;z-index:160;border:none;background:var(--accent);color:#fff;padding:9px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(91,124,250,.35)">📲 装到主屏幕</button>
+
+  <!-- 20:00 智能提醒 -->
+  <div class="modal-mask" id="remind-mask">
+    <div class="modal">
+      <div class="modal-emoji">🔔</div>
+      <h2>每日提醒 · 20:00</h2>
+      <p class="modal-sub" id="remind-sub"></p>
+      <div id="remind-list"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" id="remind-later">稍后提醒</button>
+        <button class="btn" id="remind-ok">去记录</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===================== 基础工具 ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS='workbench_';
+const store={
+  get(k,def){try{const v=localStorage.getItem(NS+k);return v?JSON.parse(v):def;}catch(e){return def;}},
+  set(k,v){localStorage.setItem(NS+k,JSON.stringify(v));},
+  del(k){localStorage.removeItem(NS+k);}
+};
+function todayStr(){const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function dateStr(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600);}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ===================== 导航 ===================== */
+$$('#nav .nav-item').forEach(it=>{
+  it.addEventListener('click',()=>{
+    $$('#nav .nav-item').forEach(n=>n.classList.remove('active'));
+    it.classList.add('active');
+    $$('.page').forEach(p=>p.classList.remove('active'));
+    $('#page-'+it.dataset.page).classList.add('active');
+    render(it.dataset.page);
+  });
+});
+
+/* ===================== 1. 每日计划 ===================== */
+const PLAN_PRESETS=['运动','阅读','自媒体','复盘','晚11点睡觉'];
+function planLoad(){
+  const d=todayStr();let day=store.get('plan_'+d);
+  if(!day){
+    const custom=store.get('plan_custom',[]); // 累积的自定义任务
+    day={items:[
+      ...PLAN_PRESETS.map(n=>({id:uid(),name:n,done:false,fixed:true})),
+      ...custom.map(n=>({id:uid(),name:n,done:false,fixed:false}))
+    ]};
+    store.set('plan_'+d,day);
+  }
+  return day;
+}
+function renderPlan(){
+  const d=todayStr();$('#plan-date').textContent=d+' · 今日待办';
+  const day=planLoad();
+  const box=$('#plan-list');box.innerHTML='';
+  day.items.forEach(it=>{
+    const row=document.createElement('div');
+    row.className='task'+(it.done?' done':'');
+    row.innerHTML=`<input type="checkbox" ${it.done?'checked':''}>
+      <span class="tname">${esc(it.name)}${it.fixed?'<span class="fixed">固定</span>':''}</span>
+      <button class="del" title="删除">🗑</button>`;
+    row.querySelector('input').addEventListener('change',e=>{
+      it.done=e.target.checked;row.classList.toggle('done',it.done);
+      const dd=planLoad();const t=dd.items.find(x=>x.id===it.id);if(t)t.done=it.done;store.set('plan_'+todayStr(),dd);updPlanProg();
+    });
+    row.querySelector('.del').addEventListener('click',()=>{
+      const dd=planLoad();dd.items=dd.items.filter(x=>x.id!==it.id);
+      if(!it.fixed){const c=store.get('plan_custom',[]);store.set('plan_custom',c.filter(n=>n!==it.name));}
+      store.set('plan_'+todayStr(),dd);renderPlan();toast('已删除');
+    });
+    box.appendChild(row);
+  });
+  updPlanProg();
+}
+function updPlanProg(){
+  const day=planLoad();const done=day.items.filter(i=>i.done).length;
+  $('#plan-prog').textContent=done+'/'+day.items.length;
+}
+$('#plan-add').addEventListener('click',addPlan);
+$('#plan-input').addEventListener('keydown',e=>{if(e.key==='Enter')addPlan();});
+function addPlan(){
+  const v=$('#plan-input').value.trim();if(!v)return;
+  const day=planLoad();
+  day.items.push({id:uid(),name:v,done:false,fixed:false});
+  const c=store.get('plan_custom',[]);if(!c.includes(v))c.push(v);store.set('plan_custom',c);
+  store.set('plan_'+todayStr(),day);$('#plan-input').value='';renderPlan();toast('已添加');
+}
+$('#plan-reset').addEventListener('click',()=>{
+  const day=planLoad();day.items.forEach(i=>i.done=false);store.set('plan_'+todayStr(),day);renderPlan();toast('已重置今日打卡');
+});
+
+/* ===================== 2. 锻炼身体 ===================== */
+const EX_PRESETS={face:['脸部按摩','眼部放松','提拉紧致'],body:['深蹲','平板支撑','拉伸放松','散步/有氧']};
+let exTab='face';
+function exLoad(){const d=todayStr();let day=store.get('ex_'+d);if(!day){
+  day={face:EX_PRESETS.face.map(n=>({id:uid(),name:n,done:false,fixed:true})),
+       body:EX_PRESETS.body.map(n=>({id:uid(),name:n,done:false,fixed:true})),duration:''};
+  store.set('ex_'+d,day);}return day;}
+function renderEx(){
+  $('#ex-date').textContent=todayStr()+' · 面部 / 身体';
+  const day=exLoad();
+  // stats: 累计锻炼天数 & 今日是否完成
+  const allDays=Object.keys(localStorage).filter(k=>k.startsWith(NS+'ex_')).length;
+  $('#ex-stats').innerHTML=`<div class="chip"><div class="v">${allDays}</div><div class="k">累计锻炼天数</div></div>
+    <div class="chip"><div class="v">${day.duration||0}</div><div class="k">今日时长(分)</div></div>`;
+  const list=day[exTab];
+  const box=$('#ex-list');box.innerHTML='';
+  list.forEach(it=>{
+    const row=document.createElement('div');row.className='task'+(it.done?' done':'');
+    row.innerHTML=`<input type="checkbox" ${it.done?'checked':''}><span class="tname">${esc(it.name)}</span><button class="del" title="删除">🗑</button>`;
+    row.querySelector('input').addEventListener('change',e=>{
+      it.done=e.target.checked;row.classList.toggle('done',it.done);const dd=exLoad();const t=dd[exTab].find(x=>x.id===it.id);if(t)t.done=it.done;store.set('ex_'+todayStr(),dd);updExProg();
+    });
+    row.querySelector('.del').addEventListener('click',()=>{
+      const dd=exLoad();dd[exTab]=dd[exTab].filter(x=>x.id!==it.id);store.set('ex_'+todayStr(),dd);renderEx();toast('已删除');
+    });
+    box.appendChild(row);
+  });
+  const dur=document.createElement('div');dur.className='add-row';dur.style.marginTop='12px';
+  dur.innerHTML=`<input class="txt" id="ex-dur" placeholder="今日总时长(分钟)" value="${day.duration||''}" inputmode="numeric" style="max-width:160px">
+    <input id="ex-input" placeholder="添加一项训练…" maxlength="30" style="flex:1">
+    <button class="btn" id="ex-add">添加</button>`;
+  box.appendChild(dur);
+  $('#ex-dur').addEventListener('change',e=>{const dd=exLoad();dd.duration=e.target.value;store.set('ex_'+todayStr(),dd);renderEx();});
+  $('#ex-add').addEventListener('click',addEx);
+  $('#ex-input').addEventListener('keydown',e=>{if(e.key==='Enter')addEx();});
+  updExProg();
+}
+function updExProg(){const day=exLoad();const list=day[exTab];const done=list.filter(i=>i.done).length;$('#ex-prog').textContent=done+'/'+list.length+' 完成';}
+function addEx(){const v=$('#ex-input').value.trim();if(!v)return;const day=exLoad();day[exTab].push({id:uid(),name:v,done:false,fixed:false});store.set('ex_'+todayStr(),day);$('#ex-input').value='';renderEx();toast('已添加');}
+$$('#ex-tabs .tab').forEach(t=>t.addEventListener('click',()=>{$$('#ex-tabs .tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');exTab=t.dataset.k;renderEx();}));
+
+/* ===================== 3. 灵感采集 ===================== */
+function renderIdea(){
+  const list=store.get('idea',[]);$('#idea-cnt').textContent=list.length+' 条';
+  const box=$('#idea-list');box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="empty">还没有灵感，记录第一条吧 ✨</div>';return;}
+  list.forEach(it=>{
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="body"><div class="meta">${it.time}</div><div class="txt">${esc(it.text)}</div></div><button class="del" title="删除">🗑</button>`;
+    row.querySelector('.del').addEventListener('click',()=>{
+      store.set('idea',store.get('idea',[]).filter(x=>x.id!==it.id));renderIdea();toast('已删除');
+    });
+    box.appendChild(row);
+  });
+}
+$('#idea-add').addEventListener('click',()=>{
+  const v=$('#idea-input').value.trim();if(!v)return;
+  const list=store.get('idea',[]);
+  list.unshift({id:uid(),text:v,time:todayStr()+' '+new Date().toTimeString().slice(0,5)});
+  store.set('idea',list);$('#idea-input').value='';renderIdea();toast('灵感已保存');
+});
+
+/* ===================== 4. 自媒体 ===================== */
+const MEDIA=[{k:'xhs',n:'小红书',e:'📕'},{k:'dy',n:'抖音',e:'🎵'},{k:'gzh',n:'公众号',e:'🟢'}];
+function renderMedia(){
+  const wrap=$('#media-wrap');wrap.innerHTML='';
+  MEDIA.forEach(p=>{
+    const logs=store.get('media_'+p.k,[]);
+    const card=document.createElement('div');card.className='card';
+    card.innerHTML=`<div class="card-title"><span class="plat">${p.e} ${p.n}</span><span class="cnt">${logs.length} 条发布</span></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input class="txt" id="m-${p.k}" placeholder="发布内容标题…" maxlength="40" style="flex:1">
+        <button class="btn sm" data-k="${p.k}">记录</button>
+      </div>
+      <div id="ml-${p.k}"></div>`;
+    wrap.appendChild(card);
+    const lb=$('#ml-'+p.k);
+    if(!logs.length)lb.innerHTML='<div class="empty">暂无发布记录</div>';
+    logs.slice().reverse().forEach(l=>{
+      const r=document.createElement('div');r.className='row';
+      r.innerHTML=`<div class="body"><div class="meta">${l.date}</div><div class="txt">${esc(l.title)}</div></div><button class="del" title="删除">🗑</button>`;
+      r.querySelector('.del').addEventListener('click',()=>{store.set('media_'+p.k,store.get('media_'+p.k,[]).filter(x=>x.id!==l.id));renderMedia();toast('已删除');});
+      lb.appendChild(r);
+    });
+    card.querySelector('button[data-k]').addEventListener('click',()=>{
+      const inp=$('#m-'+p.k);const v=inp.value.trim();if(!v)return;
+      const logs2=store.get('media_'+p.k,[]);logs2.push({id:uid(),title:v,date:todayStr()});store.set('media_'+p.k,logs2);inp.value='';renderMedia();toast(p.n+' 已记录');
+    });
+  });
+}
+
+/* ===================== 5. 每日阅读 ===================== */
+function renderRead(){
+  $('#read-date').textContent=todayStr()+' · 今天读了什么';
+  const list=store.get('read',[]);
+  const sumPages=list.reduce((s,x)=>s+(+x.pages||0),0);
+  const todaySum=list.filter(x=>x.date===todayStr()).reduce((s,x)=>s+(+x.pages||0),0);
+  const base=store.get('read_base',0)||0;                 // 历史已读补录（可编辑）
+  const todayBase=store.get('read_today_base',0)||0;       // 今日补录（可编辑）
+  const totalPages=base+sumPages;
+  const todayPages=todayBase+todaySum;
+  $('#read-stats').innerHTML=`<div class="chip"><div class="v"><input class="stat-input" id="read-total-input" type="number" min="0" value="${totalPages}"></div><div class="k">累计页数（可改）</div></div>
+    <div class="chip"><div class="v"><input class="stat-input" id="read-today-input" type="number" min="0" value="${todayPages}"></div><div class="k">今日页数（可改）</div></div>
+    <div class="chip"><div class="v">${list.length}</div><div class="k">总条记录</div></div>`;
+  $('#read-total-input').addEventListener('change',e=>{
+    const v=Math.max(0,parseInt(e.target.value||'0',10)||0);
+    store.set('read_base',Math.max(0,v-sumPages));renderRead();
+  });
+  $('#read-today-input').addEventListener('change',e=>{
+    const v=Math.max(0,parseInt(e.target.value||'0',10)||0);
+    store.set('read_today_base',Math.max(0,v-todaySum));renderRead();
+  });
+  $('#read-cnt').textContent=list.length+' 条';
+  const box=$('#read-list');box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="empty">还没有阅读记录</div>';return;}
+  list.slice().reverse().forEach(it=>{
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="body"><div class="meta">${it.date} · ${it.pages?it.pages+' 页':''}</div>
+      <div class="txt"><b>${esc(it.title)}</b>${it.note?'<br>'+esc(it.note):''}</div></div>
+      <button class="del" title="删除">🗑</button>`;
+    row.querySelector('.del').addEventListener('click',()=>{store.set('read',store.get('read',[]).filter(x=>x.id!==it.id));renderRead();toast('已删除');});
+    box.appendChild(row);
+  });
+}
+$('#read-add').addEventListener('click',()=>{
+  const title=$('#read-title').value.trim();if(!title)return;
+  const pages=$('#read-pages').value.trim();const note=$('#read-note').value.trim();
+  const list=store.get('read',[]);list.push({id:uid(),title,pages,note,date:todayStr()});store.set('read',list);
+  $('#read-title').value='';$('#read-pages').value='';$('#read-note').value='';renderRead();toast('阅读已记录');
+});
+
+/* ===================== 6. 复盘总结 ===================== */
+let rvDate=new Date();
+function renderReview(){
+  const ds=dateStr(rvDate);
+  $('#review-date').textContent='按日期复盘 · 可前后翻看';
+  $('#rv-label').textContent=ds;
+  const data=store.get('review_'+ds,'');
+  $('#review-input').value=data;
+  // history list
+  const keys=Object.keys(localStorage).filter(k=>k.startsWith(NS+'review_')&&localStorage.getItem(k)).map(k=>k.slice(NS.length+7)).sort().reverse();
+  $('#rv-hist-cnt').textContent=keys.length+' 天';
+  const box=$('#review-hist');box.innerHTML='';
+  if(!keys.length){box.innerHTML='<div class="empty">还没有任何复盘</div>';return;}
+  keys.forEach(d=>{
+    const txt=store.get('review_'+d,'');if(!txt)return;
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML=`<div class="body"><div class="meta">${d}</div><div class="txt">${esc(txt).slice(0,120)}${txt.length>120?'…':''}</div></div>`;
+    r.style.cursor='pointer';
+    r.addEventListener('click',()=>{rvDate=new Date(d+'T00:00:00');renderReview();toast('已跳到 '+d);});
+    box.appendChild(r);
+  });
+}
+$('#review-save').addEventListener('click',()=>{
+  const ds=dateStr(rvDate);store.set('review_'+ds,$('#review-input').value);renderReview();toast('复盘已保存');
+});
+$('#review-input').addEventListener('blur',()=>{store.set('review_'+dateStr(rvDate),$('#review-input').value);});
+$('#rv-prev').addEventListener('click',()=>{rvDate.setDate(rvDate.getDate()-1);renderReview();});
+$('#rv-next').addEventListener('click',()=>{rvDate.setDate(rvDate.getDate()+1);renderReview();});
+
+/* ===================== 7. 技能学习 ===================== */
+const SKILL_PRESETS={finance:['记账习惯','理解复利','基金定投','资产配置','避险常识'],english:['每日单词','听力输入','影子跟读','阅读原版','口语练习']};
+let skillTab='finance';
+function skillLoad(){let s=store.get('skill_'+skillTab);if(!s){s=SKILL_PRESETS[skillTab].map(n=>({id:uid(),name:n,master:false}));store.set('skill_'+skillTab,s);}return s;}
+function renderSkill(){
+  const fin=store.get('skill_finance',[]).filter(i=>i.master).length;
+  const eng=store.get('skill_english',[]).filter(i=>i.master).length;
+  $('#skill-stats').innerHTML=`<div class="chip"><div class="v">${fin}</div><div class="k">理财已掌握</div></div>
+    <div class="chip"><div class="v">${eng}</div><div class="k">英语已掌握</div></div>`;
+  const list=skillLoad();
+  const box=$('#skill-list');box.innerHTML='';
+  list.forEach(it=>{
+    const row=document.createElement('div');row.className='task'+(it.master?' done':'');
+    row.innerHTML=`<input type="checkbox" ${it.master?'checked':''}><span class="tname">${esc(it.name)}</span><button class="del" title="删除">🗑</button>`;
+    row.querySelector('input').addEventListener('change',e=>{
+      it.master=e.target.checked;row.classList.toggle('done',it.master);const s=skillLoad();const t=s.find(x=>x.id===it.id);if(t)t.master=it.master;store.set('skill_'+skillTab,s);renderSkill();
+    });
+    row.querySelector('.del').addEventListener('click',()=>{
+      const s=skillLoad();store.set('skill_'+skillTab,s.filter(x=>x.id!==it.id));renderSkill();toast('已删除');
+    });
+    box.appendChild(row);
+  });
+  updSkillProg();
+  // 替换 add-row 让它存在
+  let ar=$('#skill-page-ar');
+  if(!ar){ar=document.createElement('div');ar.className='add-row';ar.id='skill-page-ar';ar.innerHTML=`<input id="skill-input" placeholder="添加想掌握的技能点…" maxlength="30"><button class="btn" id="skill-add">添加</button>`;$('#skill-list').after(ar);
+    $('#skill-add').addEventListener('click',addSkill);
+    $('#skill-input').addEventListener('keydown',e=>{if(e.key==='Enter')addSkill();});
+  }
+}
+function updSkillProg(){const s=skillLoad();const m=s.filter(i=>i.master).length;$('#skill-prog').textContent=m+'/'+s.length+' 已掌握';}
+function addSkill(){const v=$('#skill-input').value.trim();if(!v)return;const s=skillLoad();s.push({id:uid(),name:v,master:false});store.set('skill_'+skillTab,s);$('#skill-input').value='';renderSkill();toast('已添加');}
+$$('#skill-tabs .tab').forEach(t=>t.addEventListener('click',()=>{$$('#skill-tabs .tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');skillTab=t.dataset.k;renderSkill();}));
+
+/* ===================== 8. 商业理解 ===================== */
+const BIZ_COG_PRESETS=['复利思维','第一性原理','机会成本','沉没成本','二阶效应','系统思维','边际成本','网络效应','锚定效应','供需关系'];
+let bizTab='case';
+function renderBiz(){
+  const cases=store.get('biz_case',[]);
+  const cog=store.get('biz_cog',[]);
+  const understood=cog.filter(i=>i.master).length;
+  $('#biz-stats').innerHTML=`<div class="chip"><div class="v">${cases.length}</div><div class="k">拆解案例</div></div>
+    <div class="chip"><div class="v">${understood}</div><div class="k">认知已理解</div></div>`;
+  $('#biz-case-wrap').style.display=bizTab==='case'?'block':'none';
+  $('#biz-cog-wrap').style.display=bizTab==='cog'?'block':'none';
+  if(bizTab==='case')renderBizCase();else renderBizCog();
+}
+function renderBizCase(){
+  const list=store.get('biz_case',[]);$('#biz-case-cnt').textContent=list.length+' 个';
+  const box=$('#biz-case-list');box.innerHTML='';
+  if(!list.length){box.innerHTML='<div class="empty">还没有拆解案例</div>';return;}
+  list.slice().reverse().forEach(it=>{
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML=`<div class="body"><div class="meta">${it.date}</div><div class="txt"><b>${esc(it.title)}</b>${it.note?'<br>'+esc(it.note):''}</div></div><button class="del" title="删除">🗑</button>`;
+    r.querySelector('.del').addEventListener('click',()=>{store.set('biz_case',store.get('biz_case',[]).filter(x=>x.id!==it.id));renderBiz();toast('已删除');});
+    box.appendChild(r);
+  });
+}
+$('#biz-case-add').addEventListener('click',()=>{
+  const title=$('#biz-case-title').value.trim();if(!title)return;
+  const note=$('#biz-case-note').value.trim();
+  const list=store.get('biz_case',[]);list.push({id:uid(),title,note,date:todayStr()});store.set('biz_case',list);
+  $('#biz-case-title').value='';$('#biz-case-note').value='';renderBiz();toast('拆解已保存');
+});
+function bizCogLoad(){let s=store.get('biz_cog');if(!s){s=BIZ_COG_PRESETS.map(n=>({id:uid(),name:n,master:false,note:''}));store.set('biz_cog',s);}return s;}
+function renderBizCog(){
+  const list=bizCogLoad();const box=$('#biz-cog-list');box.innerHTML='';
+  list.forEach(it=>{
+    const card=document.createElement('div');
+    card.style.cssText='background:#fff;border:1px solid var(--border);border-radius:11px;padding:15px;margin-bottom:10px';
+    card.innerHTML=`
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px">
+        <span style="font-weight:600;font-size:14px">${esc(it.name)}</span>
+        <span style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" ${it.master?'checked':''} style="accent-color:var(--accent);width:16px;height:16px;cursor:pointer">已理解</label>
+          <button class="del" title="删除" style="opacity:1">🗑</button>
+        </span>
+      </div>
+      <textarea rows="2" placeholder="写下你对「${esc(it.name)}」的理解…" style="width:100%;border:1px solid var(--border);border-radius:9px;padding:10px;font-family:inherit;font-size:13px;line-height:1.6;outline:none;resize:vertical;background:#f8f9fb">${esc(it.note||'')}</textarea>`;
+    const s0=()=>bizCogLoad();
+    card.querySelector('textarea').addEventListener('input',e=>{const s=s0();const t=s.find(x=>x.id===it.id);if(t)t.note=e.target.value;store.set('biz_cog',s);});
+    card.querySelector('input[type=checkbox]').addEventListener('change',e=>{const s=s0();const t=s.find(x=>x.id===it.id);if(t)t.master=e.target.checked;store.set('biz_cog',s);updBizCogProg();});
+    card.querySelector('.del').addEventListener('click',()=>{const s=s0();store.set('biz_cog',s.filter(x=>x.id!==it.id));renderBizCog();updBizCogProg();toast('已删除');});
+    box.appendChild(card);
+  });
+  updBizCogProg();
+  let ar=$('#biz-cog-page-ar');
+  if(!ar){ar=document.createElement('div');ar.className='add-row';ar.id='biz-cog-page-ar';ar.innerHTML=`<input id="biz-cog-input" placeholder="添加一个认知点…" maxlength="30"><button class="btn" id="biz-cog-add">添加</button>`;$('#biz-cog-list').after(ar);
+    $('#biz-cog-add').addEventListener('click',addBizCog);
+    $('#biz-cog-input').addEventListener('keydown',e=>{if(e.key==='Enter')addBizCog();});
+  }
+}
+function updBizCogProg(){const s=bizCogLoad();const m=s.filter(i=>i.master).length;$('#biz-cog-prog').textContent=m+'/'+s.length+' 已理解';}
+function addBizCog(){const v=$('#biz-cog-input').value.trim();if(!v)return;const s=bizCogLoad();s.push({id:uid(),name:v,master:false});store.set('biz_cog',s);$('#biz-cog-input').value='';renderBiz();toast('已添加');}
+$$('#biz-tabs .tab').forEach(t=>t.addEventListener('click',()=>{$$('#biz-tabs .tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');bizTab=t.dataset.k;renderBiz();}));
+
+/* ===================== 渲染分发 ===================== */
+function render(page){
+  if(page==='plan')renderPlan();
+  else if(page==='exercise')renderEx();
+  else if(page==='idea')renderIdea();
+  else if(page==='media')renderMedia();
+  else if(page==='read')renderRead();
+  else if(page==='review')renderReview();
+  else if(page==='skill')renderSkill();
+  else if(page==='biz')renderBiz();
+  else if(page==='data')renderData();
+}
+/* ===================== 20:00 智能提醒 ===================== */
+const REMIND_MODULES=[
+  {page:'plan',    ico:'📅', name:'每日计划', msg:'今天的待办还没勾选任何一项哦，挑一件先做起来吧～', done:()=>planLoad().items.some(i=>i.done)},
+  {page:'exercise',ico:'💪', name:'锻炼身体', msg:'今天还没动一动呢，身体是革命的本钱，做个拉伸也好呀', done:()=>{const d=exLoad();return (d.duration&&d.duration!=='')||d.face.some(i=>i.done)||d.body.some(i=>i.done);}},
+  {page:'idea',    ico:'💡', name:'灵感采集', msg:'今天还没有捕捉到灵感，生活里总有点小火花，记一笔吧', done:()=>store.get('idea',[]).some(x=>x.time&&x.time.startsWith(todayStr()))},
+  {page:'media',   ico:'📱', name:'自媒体',   msg:'今天还没有记录自媒体创作的内容哦，快记录下属于你的时刻吧', done:()=>MEDIA.some(p=>store.get('media_'+p.k,[]).some(l=>l.date===todayStr()))},
+  {page:'read',    ico:'📚', name:'每日阅读', msg:'今天还没翻开书呢，哪怕读几页也是进步', done:()=>store.get('read',[]).some(x=>x.date===todayStr())},
+  {page:'review',  ico:'🔍', name:'复盘总结', msg:'今天还没写复盘哦，睡前花5分钟想想今天吧', done:()=>{const t=store.get('review_'+todayStr(),'');return !!(t&&t.trim());}},
+  {page:'biz',     ico:'🧠', name:'商业理解', msg:'今天还没拆解案例或写认知理解呢，脑子转一转', done:()=>{const c=store.get('biz_case',[]).some(x=>x.date===todayStr());const g=store.get('biz_cog',[]);return c||g.some(i=>i.master)||g.some(i=>i.note&&i.note.trim());}}
+];
+function safe(fn){try{return fn();}catch(e){return false;}}
+function showReminder(){
+  const empty=REMIND_MODULES.filter(m=>!safe(m.done));
+  $('#remind-sub').textContent = empty.length===REMIND_MODULES.length
+    ? '今天好像什么都没记录哦，挑一个开始吧～'
+    : '今天已经做了一些，还差这几项哦：';
+  const list=$('#remind-list');list.innerHTML='';
+  empty.forEach(m=>{
+    const el=document.createElement('div');el.className='remind-item';
+    el.innerHTML=`<span class="ri-ico">${m.ico}</span><span><b>${m.name}</b><br>${m.msg}</span>`;
+    list.appendChild(el);
+  });
+  $('#remind-mask').classList.add('show');
+  store.set('remind_'+todayStr(),{shown:true});
+  if('Notification' in window && Notification.permission==='granted'){
+    try{new Notification('每日提醒 · 20:00',{body:'今天还有 '+empty.length+' 项没记录哦'});}catch(e){}
+  }
+}
+function tickReminder(){
+  const now=new Date();
+  if(now.getHours()<20)return;                       // 只在 20:00 之后触发
+  const d=todayStr();const rec=store.get('remind_'+d,{});
+  if(rec.shown)return;                               // 今天已提醒过
+  if(rec.snooze&&Date.now()<rec.snooze)return;       // 处于「稍后提醒」冷却中
+  const empty=REMIND_MODULES.filter(m=>!safe(m.done()));
+  if(empty.length===0){store.set('remind_'+d,{shown:true});return;} // 全做了，不打扰
+  showReminder();
+}
+$('#remind-later').addEventListener('click',()=>{
+  const d=todayStr();const rec=store.get('remind_'+d,{});rec.snooze=Date.now()+30*60000;rec.shown=false;store.set('remind_'+d,rec);
+  $('#remind-mask').classList.remove('show');toast('30 分钟后再提醒');
+});
+$('#remind-ok').addEventListener('click',()=>{
+  $('#remind-mask').classList.remove('show');
+  const empty=REMIND_MODULES.filter(m=>!safe(m.done()));
+  if(empty.length){const nav=document.querySelector('#nav .nav-item[data-page="'+empty[0].page+'"]');if(nav)nav.click();}
+});
+setInterval(tickReminder,30000);                     // 每 30 秒检测一次
+setTimeout(tickReminder,2000);                       // 打开页面若已过 20:00 立即检测
+
+/* ===================== PWA：安装 + 离线 ===================== */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+(function(){
+  const fab=document.getElementById('install-fab');
+  const isStandalone=()=>window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches;
+  let deferred=null;
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();deferred=e;
+    if(!isStandalone())fab.style.display='block';
+  });
+  fab.addEventListener('click',async()=>{
+    if(!deferred)return;deferred.prompt();
+    try{await deferred.userChoice;}catch(e){}
+    deferred=null;fab.style.display='none';
+  });
+  window.addEventListener('appinstalled',()=>{fab.style.display='none';toast('已安装到主屏幕 🎉');});
+  // iOS 等不支持 beforeinstallprompt 时，给一次性提示
+  if(!isStandalone()&&!window.DeferredInstall&&localStorage.getItem('wb_install_hint')!==todayStr()){
+    setTimeout(()=>{toast('想变 App？Android 点右上角「装到主屏幕」；iPhone 用 Safari 分享→添加到主屏幕');localStorage.setItem('wb_install_hint',todayStr());},3500);
+  }
+})();
+
+/* ===================== 数据备份：导出 / 导入 ===================== */
+function exportBackup(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);data[k]=localStorage.getItem(k);}
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const d=new Date();
+  const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  a.href=url;a.download='工作台备份_'+ds+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  URL.revokeObjectURL(url);
+  toast('已导出备份文件 ✅');
+}
+function importBackup(file){
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(!confirm('导入将覆盖当前全部数据，确定继续？'))return;
+      Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+      toast('导入成功，正在刷新…');
+      setTimeout(()=>location.reload(),600);
+    }catch(err){toast('文件格式不对，导入失败');}
+  };
+  r.readAsText(file);
+}
+$('#btn-export').addEventListener('click',exportBackup);
+$('#btn-import').addEventListener('click',()=>$('#file-import').click());
+$('#file-import').addEventListener('change',e=>{if(e.target.files&&e.target.files[0])importBackup(e.target.files[0]);e.target.value='';});
+function renderData(){}
+
+/* 初始渲染当前页 */
+render('plan');
+</script>
+</body>
+</html>

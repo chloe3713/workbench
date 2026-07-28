@@ -1,0 +1,15 @@
+{
+  "name": "我的专属工作台",
+  "short_name": "工作台",
+  "description": "个人每日计划 / 锻炼 / 灵感 / 自媒体 / 阅读 / 复盘 / 技能 / 商业理解",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#5b7cfa",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

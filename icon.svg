@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#5b7cfa"/>
+  <rect x="96" y="96" width="320" height="320" rx="64" fill="#ffffff" opacity="0.12"/>
+  <text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle" font-size="250" font-family="-apple-system,Segoe UI,Roboto,Microsoft YaHei,sans-serif" font-weight="800" fill="#ffffff">工</text>
+</svg>
